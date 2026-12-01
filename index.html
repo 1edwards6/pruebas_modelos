@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fa">
+  <title>Comparador de modelos · V3 / V5 / EH / CLAHE</title>
+  <link rel="stylesheet" href="/frontend/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">IM</div>
+      <div>
+        <div class="brand-name">ImageLab <span>Comparador</span></div>
+        <div class="brand-subtitle">Análisis y mejoramiento de imágenes</div>
+      </div>
+    </div>
+    <div class="local-status"><span class="status-dot"></span> Procesamiento local</div>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero">
+      <div class="eyebrow">LABORATORIO DE PROCESAMIENTO DIGITAL</div>
+      <h1>Comparación de modelos de mejoramiento</h1>
+      <p>Evalúa una imagen con V3 global, V5 adaptativo por gradiente, ecualización del histograma (EH) y CLAHE.</p>
+    </section>
+
+    <section class="panel upload-panel">
+      <div class="section-heading">
+        <div>
+          <div class="step-label">PASO 01</div>
+          <h2>Seleccionar imagen</h2>
+        </div>
+        <span class="muted small">PNG · JPG · WEBP · BMP · TIFF</span>
+      </div>
+      <div id="dropZone" class="drop-zone">
+        <input id="fileInput" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff,image/png,image/jpeg,image/webp,image/bmp,image/tiff" hidden>
+        <div class="upload-icon" aria-hidden="true">↑</div>
+        <div class="drop-title">Arrastra una imagen aquí</div>
+        <div class="drop-copy">o selecciónala desde tu computador</div>
+        <button id="chooseFileButton" class="button button-secondary" type="button">Seleccionar imagen</button>
+        <div id="fileName" class="file-name">Ningún archivo seleccionado</div>
+      </div>
+      <div class="upload-footer">
+        <div class="privacy-note"><span class="lock-icon">▣</span> La imagen se procesa en este computador. No se envía a servicios externos.</div>
+        <button id="inspectButton" class="button button-primary" type="button" disabled>Inspeccionar imagen <span>→</span></button>
+      </div>
+      <div id="uploadStatus" class="status-message" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="originalSection" class="panel result-section hidden">
+      <div class="section-heading">
+        <div>
+          <div class="step-label">PASO 02</div>
+          <h2>Imagen original</h2>
+        </div>
+        <span id="imageMeta" class="muted small"></span>
+      </div>
+      <div class="original-layout">
+        <div class="image-frame original-frame">
+          <img id="originalImage" alt="Imagen original cargada">
+          <button class="expand-button" data-expand="original" type="button" aria-label="Ampliar imagen original">⤢</button>
+        </div>
+        <div class="histogram-panel">
+          <div class="card-heading"><div><h3>Histograma original</h3><p>Frecuencia relativa por nivel de intensidad</p></div><button id="downloadOriginalHistogram" class="icon-button" type="button" title="Descargar histograma PNG">↓ PNG</button></div>
+          <canvas id="originalHistogram" class="histogram-canvas" height="230" aria-label="Histograma de la imagen original"></canvas>
+          <div class="chart-axis"><span>0 · Negro</span><span>Intensidad</span><span>255 · Blanco</span></div>
+        </div>
+      </div>
+      <div class="metrics-preview">
+        <div class="card-heading"><div><h3>Métricas iniciales</h3><p>Calculadas sobre la imagen en escala de grises</p></div></div>
+        <div id="originalMetrics" class="metric-chips"></div>
+      </div>
+      <details class="advanced-settings">
+        <summary>Parámetros avanzados de procesamiento</summary>
+        <p class="settings-description">Los valores iniciales corresponden a los parámetros predeterminados de la implementación V3v5. Se guardarán en el JSON de resultados.</p>
+        <div class="settings-grid">
+          <label>Porcentaje conservado <output id="percentageValue">97.5%</output><input id="percentage" type="range" min="80" max="100" step="0.5" value="97.5"></label>
+          <label>Método de aproximación<select id="method"><option value="PCHIP" selected>PCHIP</option><option value="LINEAL">Lineal</option><option value="FOURIER">Fourier</option></select></label>
+          <label>Puntos de aproximación <output id="pointsValue">150</output><input id="points" type="range" min="2" max="256" value="150"></label>
+          <label>Armónicos de Fourier <output id="harmonicsValue">12</output><input id="harmonics" type="range" min="0" max="64" value="12"></label>
+          <label>Paso de búsqueda (%) <select id="gridStep"><option>2.5</option><option selected>5</option><option>7.5</option><option>10</option></select></label>
+          <label>Banda exterior mínima <output id="bandValue">10%</output><input id="band" type="range" min="5" max="35" step="2.5" value="10"></label>
+          <label>Región central mínima <output id="regionValue">30%</output><input id="region" type="range" min="15" max="70" step="5" value="30"></label>
+          <label>Peso del gradiente exterior <output id="weightValue">0.55</output><input id="weight" type="range" min="0" max="1.5" step="0.05" value="0.55"></label>
+          <label>Suavizado del gradiente σ <output id="smoothValue">2.00</output><input id="smooth" type="range" min="0" max="5" step="0.25" value="2"></label>
+          <label>Umbral de desviación para fusión <output id="thresholdValue">10</output><input id="threshold" type="range" min="0" max="60" step="0.5" value="10"></label>
+          <label>Límite de contraste CLAHE <output id="claheLimitValue">2.00</output><input id="claheLimit" type="range" min="0.5" max="5" step="0.25" value="2"></label>
+          <label>Cuadrícula CLAHE <output id="claheGridValue">8 × 8</output><input id="claheGrid" type="range" min="2" max="16" value="8"></label>
+        </div>
+        <div class="settings-checks">
+          <label><input id="merge" type="checkbox" checked> Fusionar celdas con baja dispersión</label>
+          <label><input id="protect" type="checkbox" checked> Proteger regiones constantes</label>
+        </div>
+      </details>
+      <div class="process-row">
+        <div><strong>¿Listo para comparar?</strong><p>Se ejecutarán los cuatro métodos sobre la misma imagen.</p></div>
+        <button id="processButton" class="button button-primary" type="button">Procesar los cuatro modelos <span>→</span></button>
+      </div>
+      <div id="processStatus" class="status-message" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="comparisonSection" class="hidden">
+      <div class="section-heading results-heading">
+        <div><div class="step-label">PASO 03</div><h2>Resultados del procesamiento</h2><p id="processingTime" class="muted small"></p></div>
+        <a id="downloadBundle" class="button button-primary button-link" href="#">Descargar paquete completo ↓</a>
+      </div>
+
+      <div class="results-grid">
+        <article class="model-card" data-model="v3">
+          <div class="model-title-row"><div><span class="model-index">01</span><h3>V3 · Global</h3></div><span class="model-tag">Propio</span></div>
+          <div class="image-frame"><img id="imageV3" alt="Resultado del modelo V3"><button class="expand-button" data-expand="v3" type="button" aria-label="Ampliar V3">⤢</button></div>
+          <div class="image-actions"><a id="downloadV3" class="text-action" href="#">Descargar imagen ↓</a></div>
+          <div class="mini-histogram"><div class="card-heading"><div><h4>Histograma V3</h4><p>256 niveles</p></div><button class="icon-button histogram-download" data-hist="v3" type="button">↓ PNG</button></div><canvas id="histV3" height="180"></canvas><div class="chart-axis"><span>0</span><span>Intensidad</span><span>255</span></div></div>
+        </article>
+        <article class="model-card model-card-featured" data-model="v5">
+          <div class="model-title-row"><div><span class="model-index">02</span><h3>V5 · Gradiente</h3></div><span class="model-tag model-tag-own">Propio · Adaptativo</span></div>
+          <div class="image-frame"><img id="imageV5" alt="Resultado del modelo V5 adaptativo"><button class="expand-button" data-expand="v5" type="button" aria-label="Ampliar V5">⤢</button></div>
+          <div class="image-actions"><a id="downloadV5" class="text-action" href="#">Descargar imagen ↓</a></div>
+          <div class="mini-histogram"><div class="card-heading"><div><h4>Histograma V5</h4><p>256 niveles</p></div><button class="icon-button histogram-download" data-hist="v5" type="button">↓ PNG</button></div><canvas id="histV5" height="180"></canvas><div class="chart-axis"><span>0</span><span>Intensidad</span><span>255</span></div></div>
+        </article>
+        <article class="model-card" data-model="eh">
+          <div class="model-title-row"><div><span class="model-index">03</span><h3>EH · Global</h3></div><span class="model-tag model-tag-reference">Referencia</span></div>
+          <div class="image-frame"><img id="imageEH" alt="Resultado de ecualización del histograma"><button class="expand-button" data-expand="eh" type="button" aria-label="Ampliar EH">⤢</button></div>
+          <div class="image-actions"><a id="downloadEH" class="text-action" href="#">Descargar imagen ↓</a></div>
+          <div class="mini-histogram"><div class="card-heading"><div><h4>Histograma EH</h4><p>256 niveles</p></div><button class="icon-button histogram-download" data-hist="eh" type="button">↓ PNG</button></div><canvas id="histEH" height="180"></canvas><div class="chart-axis"><span>0</span><span>Intensidad</span><span>255</span></div></div>
+        </article>
+        <article class="model-card" data-model="clahe">
+          <div class="model-title-row"><div><span class="model-index">04</span><h3>CLAHE · Adaptativo</h3></div><span class="model-tag model-tag-reference">Referencia</span></div>
+          <div class="image-frame"><img id="imageCLAHE" alt="Resultado CLAHE"><button class="expand-button" data-expand="clahe" type="button" aria-label="Ampliar CLAHE">⤢</button></div>
+          <div class="image-actions"><a id="downloadCLAHE" class="text-action" href="#">Descargar imagen ↓</a></div>
+          <div class="mini-histogram"><div class="card-heading"><div><h4>Histograma CLAHE</h4><p>256 niveles</p></div><button class="icon-button histogram-download" data-hist="clahe" type="button">↓ PNG</button></div><canvas id="histCLAHE" height="180"></canvas><div class="chart-axis"><span>0</span><span>Intensidad</span><span>255</span></div></div>
+        </article>
+      </div>
+
+      <section class="panel metrics-panel">
+        <div class="section-heading"><div><div class="step-label">ANÁLISIS CUANTITATIVO</div><h2>Tabla comparativa de métricas</h2><p class="muted small">Las métricas se calculan sobre la intensidad en escala de grises.</p></div><a id="downloadMetrics" class="text-action" href="#">Descargar CSV ↓</a></div>
+        <div class="table-wrap"><table id="metricsTable"><thead><tr><th>Métrica</th><th>Original</th><th>V3</th><th>V5</th><th>EH</th><th>CLAHE</th></tr></thead><tbody></tbody></table></div>
+      </section>
+
+      <section class="panel diagnostics-panel">
+        <div class="section-heading"><div><div class="step-label">DIAGNÓSTICO V5</div><h2>Selección adaptativa por gradiente</h2></div></div>
+        <div id="diagnostics" class="diagnostics-grid"></div>
+      </section>
+
+      <section class="panel export-panel">
+        <div><div class="step-label">DATOS PARA ANÁLISIS POSTERIOR</div><h2>Exportar resultados</h2><p class="muted">El JSON incluye métricas, parámetros, diagnóstico V5 e histogramas completos de 256 niveles para cada imagen.</p></div>
+        <div class="export-actions"><a id="downloadJson" class="button button-secondary button-link" href="#">Descargar datos JSON</a><a id="downloadHistograms" class="button button-secondary button-link" href="#">Descargar histogramas CSV</a><a id="downloadAll" class="button button-primary button-link" href="#">Descargar paquete ZIP</a></div>
+      </section>
+    </section>
+
+    <footer class="footer"><span>ImageLab · Comparador experimental</span><span>V3 global · V5 gradiente · EH · CLAHE</span></footer>
+  </main>
+
+  <dialog id="imageModal" class="image-modal"><div class="modal-toolbar"><span id="modalTitle">Vista ampliada</span><button id="closeModal" class="icon-button" type="button">Cerrar ✕</button></div><img id="modalImage" alt="Vista ampliada del resultado"></dialog>
+  <script src="/frontend/app.js" defer></script>
+</body>
+</html>
